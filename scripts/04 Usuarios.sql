@@ -20,9 +20,9 @@ REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'admin'@'localhost';
 REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'usuario'@'localhost';
 
 GRANT ALL PRIVILEGES ON bd_GranET12.* TO 'admin'@'localhost';
-GRANT SELECT ON bd_GranET12.Jugadores TO 'usuario'@'localhost';
-GRANT SELECT ON bd_GranET12.Equipos TO 'usuario'@'localhost';
-GRANT SELECT ON bd_GranET12.Posiciones TO 'usuario'@'localhost';
+GRANT SELECT ON bd_GranET12.Jugador TO 'usuario'@'localhost';
+GRANT SELECT ON bd_GranET12.Equipo TO 'usuario'@'localhost';
+GRANT SELECT ON bd_GranET12.Posicion TO 'usuario'@'localhost';
 GRANT SELECT ON bd_GranET12.PlantillaTitular TO 'usuario'@'localhost';
 GRANT SELECT ON bd_GranET12.PlantillaSuplente TO 'usuario'@'localhost';
 

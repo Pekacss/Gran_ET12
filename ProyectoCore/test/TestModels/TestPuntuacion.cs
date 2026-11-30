@@ -60,5 +60,20 @@ namespace TestModels
             Assert.False(puntuacion.EsValida());
             Assert.Throws<ArgumentException>(() => puntuacion.Validar());
         }
+
+        [Theory]
+        [InlineData(500, true)]
+        [InlineData(501, false)]
+        public void ComentarioRespetaLimite(int longitud, bool valido)
+        {
+            Puntuacion puntuacion = new Puntuacion
+            {
+                Fecha = 4, IdJugador = 18, Puntaje = 8m, Comentario = new string('a', longitud)
+            };
+
+            Assert.Equal(valido, puntuacion.EsValida());
+            if (!valido)
+                Assert.Throws<ArgumentException>(() => puntuacion.Validar());
+        }
     }
 }

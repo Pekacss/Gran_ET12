@@ -230,8 +230,18 @@ DELIMITER ?
 
     CREATE PROCEDURE sp_PlantillaTitular_Agregar(IN p_IdPlantilla INT, IN p_IdJugador SMALLINT UNSIGNED)
     BEGIN
+        DECLARE v_Id INT;
+        DECLARE EXIT HANDLER FOR SQLEXCEPTION
+        BEGIN
+            ROLLBACK;
+            RESIGNAL;
+        END;
+        START TRANSACTION;
+        SELECT Id INTO v_Id FROM Plantilla WHERE Id = p_IdPlantilla FOR UPDATE;
         INSERT INTO PlantillaTitular (IdPlantilla, IdJugador) VALUES (p_IdPlantilla, p_IdJugador);
-        SELECT LAST_INSERT_ID() AS Id;
+        SET v_Id = LAST_INSERT_ID();
+        COMMIT;
+        SELECT v_Id AS Id;
     END?
 
     CREATE PROCEDURE sp_PlantillaTitular_ObtenerTodos()
@@ -257,8 +267,18 @@ DELIMITER ?
 
     CREATE PROCEDURE sp_PlantillaSuplente_Agregar(IN p_IdPlantilla INT, IN p_IdJugador SMALLINT UNSIGNED)
     BEGIN
+        DECLARE v_Id INT;
+        DECLARE EXIT HANDLER FOR SQLEXCEPTION
+        BEGIN
+            ROLLBACK;
+            RESIGNAL;
+        END;
+        START TRANSACTION;
+        SELECT Id INTO v_Id FROM Plantilla WHERE Id = p_IdPlantilla FOR UPDATE;
         INSERT INTO PlantillaSuplente (IdPlantilla, IdJugador) VALUES (p_IdPlantilla, p_IdJugador);
-        SELECT LAST_INSERT_ID() AS Id;
+        SET v_Id = LAST_INSERT_ID();
+        COMMIT;
+        SELECT v_Id AS Id;
     END?
 
     CREATE PROCEDURE sp_PlantillaSuplente_ObtenerTodos()
@@ -283,31 +303,33 @@ DELIMITER ?
     END?
 
     CREATE PROCEDURE sp_Puntuacion_Agregar(
-        IN p_Fecha TINYINT UNSIGNED, IN p_IdJugador SMALLINT UNSIGNED, IN p_Puntaje DECIMAL(3,1)
+        IN p_Fecha TINYINT UNSIGNED, IN p_IdJugador SMALLINT UNSIGNED, IN p_Puntaje DECIMAL(3,1),
+        IN p_Comentario VARCHAR(500)
     )
     BEGIN
-        INSERT INTO Puntuacion (Fecha, IdJugador, Puntaje) VALUES (p_Fecha, p_IdJugador, p_Puntaje);
-        SELECT p_Fecha AS Fecha, p_IdJugador AS IdJugador, p_Puntaje AS Puntaje;
+        INSERT INTO Puntuacion (Fecha, IdJugador, Puntaje, Comentario)
+        VALUES (p_Fecha, p_IdJugador, p_Puntaje, p_Comentario);
+        SELECT p_Fecha AS Fecha, p_IdJugador AS IdJugador, p_Puntaje AS Puntaje, p_Comentario AS Comentario;
     END?
 
     CREATE PROCEDURE sp_Puntuacion_ObtenerTodos()
     BEGIN
-        SELECT Fecha, IdJugador, Puntaje FROM Puntuacion;
+        SELECT Fecha, IdJugador, Puntaje, Comentario FROM Puntuacion;
     END?
 
     CREATE PROCEDURE sp_Puntuacion_ObtenerPorFecha(IN p_Fecha TINYINT UNSIGNED)
     BEGIN
-        SELECT Fecha, IdJugador, Puntaje FROM Puntuacion WHERE Fecha = p_Fecha;
+        SELECT Fecha, IdJugador, Puntaje, Comentario FROM Puntuacion WHERE Fecha = p_Fecha;
     END?
 
     CREATE PROCEDURE sp_Puntuacion_ObtenerPorJugador(IN p_IdJugador SMALLINT UNSIGNED)
     BEGIN
-        SELECT Fecha, IdJugador, Puntaje FROM Puntuacion WHERE IdJugador = p_IdJugador;
+        SELECT Fecha, IdJugador, Puntaje, Comentario FROM Puntuacion WHERE IdJugador = p_IdJugador;
     END?
 
     CREATE PROCEDURE sp_Puntuacion_ObtenerPorFechaJugador(IN p_Fecha TINYINT UNSIGNED, IN p_IdJugador SMALLINT UNSIGNED)
     BEGIN
-        SELECT Fecha, IdJugador, Puntaje FROM Puntuacion WHERE Fecha = p_Fecha AND IdJugador = p_IdJugador;
+        SELECT Fecha, IdJugador, Puntaje, Comentario FROM Puntuacion WHERE Fecha = p_Fecha AND IdJugador = p_IdJugador;
     END?
 
     CREATE PROCEDURE sp_Puntuacion_Eliminar(IN p_Fecha TINYINT UNSIGNED, IN p_IdJugador SMALLINT UNSIGNED)

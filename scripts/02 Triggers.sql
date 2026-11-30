@@ -48,6 +48,7 @@ BEFORE INSERT ON PlantillaTitular
 FOR EACH ROW
 BEGIN
 	DECLARE cantidad INT;
+	DECLARE presupuesto DECIMAL(12,2);
 	SELECT COUNT(*) INTO cantidad FROM PlantillaTitular WHERE IdPlantilla = NEW.IdPlantilla;
 	SELECT cantidad + COUNT(*) INTO cantidad FROM PlantillaSuplente WHERE IdPlantilla = NEW.IdPlantilla;
 
@@ -60,6 +61,16 @@ BEGIN
 		WHERE IdPlantilla = NEW.IdPlantilla AND IdJugador = NEW.IdJugador
 	) THEN
 		SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El jugador ya esta cargado como suplente de esta plantilla.';
+	END IF;
+
+	SELECT COALESCE(SUM(j.Cotizacion), 0) INTO presupuesto
+	FROM Jugador j WHERE j.Id IN (
+		SELECT IdJugador FROM PlantillaTitular WHERE IdPlantilla = NEW.IdPlantilla
+		UNION ALL SELECT IdJugador FROM PlantillaSuplente WHERE IdPlantilla = NEW.IdPlantilla
+	);
+	SELECT presupuesto + COALESCE((SELECT Cotizacion FROM Jugador WHERE Id = NEW.IdJugador), 0) INTO presupuesto;
+	IF presupuesto > 100000000 THEN
+		SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La plantilla supera el presupuesto maximo.';
 	END IF;
 END?
 
@@ -91,6 +102,7 @@ BEFORE INSERT ON PlantillaSuplente
 FOR EACH ROW
 BEGIN
 	DECLARE cantidad INT;
+	DECLARE presupuesto DECIMAL(12,2);
 	SELECT COUNT(*) INTO cantidad FROM PlantillaTitular WHERE IdPlantilla = NEW.IdPlantilla;
 	SELECT cantidad + COUNT(*) INTO cantidad FROM PlantillaSuplente WHERE IdPlantilla = NEW.IdPlantilla;
 
@@ -103,6 +115,16 @@ BEGIN
 		WHERE IdPlantilla = NEW.IdPlantilla AND IdJugador = NEW.IdJugador
 	) THEN
 		SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'El jugador ya esta cargado como titular de esta plantilla.';
+	END IF;
+
+	SELECT COALESCE(SUM(j.Cotizacion), 0) INTO presupuesto
+	FROM Jugador j WHERE j.Id IN (
+		SELECT IdJugador FROM PlantillaTitular WHERE IdPlantilla = NEW.IdPlantilla
+		UNION ALL SELECT IdJugador FROM PlantillaSuplente WHERE IdPlantilla = NEW.IdPlantilla
+	);
+	SELECT presupuesto + COALESCE((SELECT Cotizacion FROM Jugador WHERE Id = NEW.IdJugador), 0) INTO presupuesto;
+	IF presupuesto > 100000000 THEN
+		SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'La plantilla supera el presupuesto maximo.';
 	END IF;
 END?
 

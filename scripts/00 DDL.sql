@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS Jugador
     Cotizacion DECIMAL(10,2) NOT NULL,
     IdPosicion TINYINT UNSIGNED NOT NULL,
     PRIMARY KEY (Id),
+    CONSTRAINT UQ_Jugador_Identidad UNIQUE (Nombre, Apellido, FechaNacimiento),
     CONSTRAINT CK_Jugador_Cotizacion CHECK (Cotizacion >= 0 AND Cotizacion <= 99999999.99),
     CONSTRAINT FK_Jugador_Equipo FOREIGN KEY (IdEquipo) REFERENCES Equipo(Id),
     CONSTRAINT FK_Jugador_Posicion FOREIGN KEY (IdPosicion) REFERENCES Posicion(Id)
@@ -85,6 +86,7 @@ CREATE TABLE IF NOT EXISTS Puntuacion
     Fecha TINYINT UNSIGNED NOT NULL,
     IdJugador SMALLINT UNSIGNED NOT NULL,
     Puntaje DECIMAL(3,1) NOT NULL,
+    Comentario VARCHAR(500) NULL,
     PRIMARY KEY (Fecha, IdJugador),
     CONSTRAINT CK_Puntuacion_Fecha CHECK (Fecha > 0 AND Fecha < 50),
     CONSTRAINT CK_Puntuacion_Puntaje CHECK (Puntaje >= 1.0 AND Puntaje <= 10.0),

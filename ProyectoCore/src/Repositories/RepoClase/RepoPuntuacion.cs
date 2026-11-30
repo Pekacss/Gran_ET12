@@ -22,7 +22,8 @@ namespace Repositories
             {
                 p_Fecha = puntuacion.Fecha,
                 p_IdJugador = puntuacion.IdJugador,
-                p_Puntaje = puntuacion.Puntaje
+                p_Puntaje = puntuacion.Puntaje,
+                p_Comentario = puntuacion.Comentario
             }, commandType: CommandType.StoredProcedure);
         }
 

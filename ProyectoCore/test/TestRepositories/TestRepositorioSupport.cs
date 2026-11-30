@@ -8,7 +8,7 @@ namespace TestRepositories
 
         public static DBConnection CrearConexion()
         {
-            return new DBConnection(CadenaConexion);
+            return new DBConnection(Environment.GetEnvironmentVariable("ConnectionStrings__GranET12") ?? CadenaConexion);
         }
     }
 }
