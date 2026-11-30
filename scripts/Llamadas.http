@@ -38,7 +38,9 @@ POST {{baseUrl}}/api/futbolistas
 Content-Type: {{contentType}}
 
 {
-  "nombre": "Julián Álvarez",
+  "nombre": "Julián",
+  "apellido": "Álvarez",
+  "fechaNacimiento": "2000-01-31",
   "posicion": "DEL",
   "cotizacion": 12500000,
   "equipoId": 1
@@ -60,7 +62,9 @@ POST {{baseUrl}}/api/futbolistas
 Content-Type: {{contentType}}
 
 {
-  "nombre": "Julián Álvarez",
+  "nombre": "Julián",
+  "apellido": "Álvarez",
+  "fechaNacimiento": "2000-01-31",
   "posicion": "DEL",
   "cotizacion": 12500000,
   "equipoId": 1
@@ -75,8 +79,10 @@ POST {{baseUrl}}/api/usuarios
 Content-Type: {{contentType}}
 
 {
-  "nombre": "Martín Gómez",
+  "nombre": "Martín",
+  "apellido": "Gómez",
   "email": "martin.gomez@example.com",
+  "fechaNacimiento": "1995-06-15",
   "password": "PasswordSegura123!"
 }
 
@@ -95,8 +101,10 @@ POST {{baseUrl}}/api/usuarios
 Content-Type: {{contentType}}
 
 {
-  "nombre": "Martín Gómez",
+  "nombre": "Martín",
+  "apellido": "Gómez",
   "email": "martin.gomez@example.com",
+  "fechaNacimiento": "1995-06-15",
   "password": "PasswordSegura123!"
 }
 
