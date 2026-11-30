@@ -1,39 +1,52 @@
 using System;
+using System.Globalization;
+using Dapper;
 using Models;
 using Services;
 using Microsoft.AspNetCore.Mvc;
 using dto;
 using MySqlConnector;
+using Repositories;
 
 
 namespace Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/plantillas")]
     public class PlantillaController : ControllerBase
     {
         private readonly ServicePlantilla _service;
         private readonly ServiceUsuario _usuarios;
+        private readonly ServiceJugador _jugadores;
         private readonly ServicePlantillaTitular _titulares;
         private readonly ServicePlantillaSuplente _suplentes;
         private readonly ServicePuntuacion _puntuaciones;
+        private readonly DBConnection _conexion;
 
-        public PlantillaController(ServicePlantilla servicePlantilla, ServiceUsuario usuarios,
-            ServicePlantillaTitular titulares, ServicePlantillaSuplente suplentes, ServicePuntuacion puntuaciones)
+        public PlantillaController(ServicePlantilla servicePlantilla, ServiceUsuario usuarios, ServiceJugador jugadores,
+            ServicePlantillaTitular titulares, ServicePlantillaSuplente suplentes, ServicePuntuacion puntuaciones,
+            DBConnection conexion)
         {
             _service = servicePlantilla;
             _usuarios = usuarios;
+            _jugadores = jugadores;
             _titulares = titulares;
             _suplentes = suplentes;
             _puntuaciones = puntuaciones;
+            _conexion = conexion;
         }
 
-        [HttpPost]
-        public IActionResult Agregar(PlantillaDTO plantillaDTO)
+        [HttpPost("/api/usuarios/{id:int}/plantillas")]
+        public IActionResult Agregar(int id, CrearPlantillaDTO solicitud)
         {
+            if (id <= 0 || id > ushort.MaxValue || _usuarios.ObtenerPorId((ushort)id) == null)
+                return NotFound();
+            if (!solicitud.EsValida())
+                return BadRequest("Debe indicar una jornada válida; el presupuesto máximo es común a todas las plantillas.");
+
             try
             {
-                var nuevaPlantilla = _service.Agregar(plantillaDTO.AModelo());
+                var nuevaPlantilla = _service.Agregar(solicitud.AModelo((ushort)id));
                 return CreatedAtAction(nameof(ObtenerPorId), new { id = nuevaPlantilla.Id }, new PlantillaDTO(nuevaPlantilla));
             }
             catch (MySqlException ex) when (ex.Number == 1452)
@@ -85,15 +98,6 @@ namespace Controllers
             }
         }
 
-        [HttpGet("usuario/{id}/todas")]
-        public IActionResult ObtenerTodasPorUsuario(ushort id)
-        {
-            if (_usuarios.ObtenerPorId(id) == null)
-                return NotFound("El usuario no existe.");
-
-            return Ok(_service.ObtenerTodos().Where(p => p.IdUsuario == id).Select(p => new PlantillaDTO(p)).ToList());
-        }
-
         [HttpGet("/api/usuarios/{id:int}/plantillas")]
         public IActionResult ObtenerPlantillasDeUsuario(int id)
         {
@@ -104,8 +108,7 @@ namespace Controllers
                 .Select(p => new PlantillaDTO(p)).ToList());
         }
 
-        [HttpGet("{id}/validez")]
-        [HttpGet("/api/plantillas/{id:int}/validez")]
+        [HttpGet("{id:int}/validez")]
         public IActionResult ObtenerValidez(int id)
         {
             var plantilla = _service.ObtenerPorId(id);
@@ -126,19 +129,113 @@ namespace Controllers
             });
         }
 
-        [HttpGet("{id}/puntaje/{fecha}")]
-        public IActionResult ObtenerPuntajePorFecha(int id, byte fecha)
+        // La fecha llega como texto para poder responder 400 con un mensaje propio si no es una jornada.
+        // Se comprueba primero que la plantilla exista (404) y después la fecha (400).
+        [HttpGet("{id:int}/puntaje/{fecha}")]
+        public IActionResult ObtenerPuntajePorFecha(int id, string fecha)
         {
-            if (fecha == 0 || fecha >= 50)
-                return BadRequest("La fecha debe ser un entero entre 1 y 49.");
-
             var plantilla = _service.ObtenerPorId(id);
             if (plantilla == null)
                 return NotFound("La plantilla no existe.");
 
+            if (!byte.TryParse(fecha, NumberStyles.None, CultureInfo.InvariantCulture, out byte jornada) || jornada == 0 || jornada >= 50)
+                return BadRequest("La fecha debe ser una jornada de 1 a 49.");
+
             plantilla.Titulares.AddRange(_titulares.ObtenerTitularesPlantilla(id));
 
-            return Ok(new { fecha, puntaje = plantilla.PuntajeFecha(fecha, _puntuaciones.ObtenerPorFecha(fecha)) });
+            return Ok(new { fecha = jornada, puntaje = plantilla.PuntajeFecha(jornada, _puntuaciones.ObtenerPorFecha(jornada)) });
+        }
+
+        // El jugador se agrega como titular o suplente según la condición enviada, por eso este
+        // método vive acá y no en PlantillaTitularController ni PlantillaSuplenteController.
+        [HttpPost("{id:int}/jugadores")]
+        public IActionResult AgregarJugador(int id, IntegrarJugadorDTO solicitud)
+        {
+            int? jugadorId = solicitud.ObtenerIdJugador();
+            bool? titular = solicitud.ObtenerTitular();
+            if (jugadorId is null or <= 0 || titular == null)
+                return BadRequest("Se requieren jugador y condición de titular.");
+            if (jugadorId > ushort.MaxValue || _jugadores.ObtenerPorId((ushort)jugadorId.Value) == null || _service.ObtenerPorId(id) == null)
+                return NotFound("La plantilla o el futbolista no existe.");
+
+            try
+            {
+                if (titular.Value)
+                    _titulares.Agregar(new PlantillaTitular { IdPlantilla = id, IdJugador = (ushort)jugadorId.Value });
+                else
+                    _suplentes.Agregar(new PlantillaSuplente { IdPlantilla = id, IdJugador = (ushort)jugadorId.Value });
+                return RespuestaPlantilla(id);
+            }
+            catch (MySqlException ex) when (ex.Number == 1062 || ex.Number == 1644)
+            {
+                return Conflict(ex.Number == 1062 ? "El jugador ya pertenece a la plantilla." : ex.Message);
+            }
+            catch (MySqlException ex) when (ex.Number == 1452)
+            {
+                return NotFound("La plantilla o el futbolista no existe.");
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(ex.Message);
+            }
+        }
+
+        // Mueve un jugador entre titulares y suplentes. Borrar e insertar se hacen en una transacción
+        // (todo o nada) y se bloquea la plantilla con FOR UPDATE para que dos pedidos simultáneos no se pisen.
+        [HttpPut("{id:int}/jugadores/{futbolistaId:int}")]
+        public IActionResult CambiarCondicion(int id, int futbolistaId, CambiarCondicionDTO solicitud)
+        {
+            if (solicitud.Titular == null)
+                return BadRequest("Debe indicar la condición de titular.");
+            if (id <= 0 || futbolistaId <= 0 || futbolistaId > ushort.MaxValue)
+                return NotFound();
+
+            using var db = _conexion.CrearConexion();
+            db.Open();
+            using var transaccion = db.BeginTransaction();
+            var existe = db.QuerySingleOrDefault<int?>("SELECT Id FROM Plantilla WHERE Id = @id FOR UPDATE", new { id }, transaccion);
+            if (existe == null)
+                return NotFound();
+            var actualTitular = db.QuerySingleOrDefault<int?>("SELECT Id FROM PlantillaTitular WHERE IdPlantilla = @id AND IdJugador = @jugador", new { id, jugador = futbolistaId }, transaccion);
+            var actualSuplente = db.QuerySingleOrDefault<int?>("SELECT Id FROM PlantillaSuplente WHERE IdPlantilla = @id AND IdJugador = @jugador", new { id, jugador = futbolistaId }, transaccion);
+            if (actualTitular == null && actualSuplente == null)
+                return NotFound();
+
+            try
+            {
+                if (solicitud.Titular.Value && actualSuplente.HasValue)
+                {
+                    db.Execute("DELETE FROM PlantillaSuplente WHERE Id = @id", new { id = actualSuplente }, transaccion);
+                    db.Execute("INSERT INTO PlantillaTitular (IdPlantilla, IdJugador) VALUES (@id, @jugador)", new { id, jugador = futbolistaId }, transaccion);
+                }
+                else if (!solicitud.Titular.Value && actualTitular.HasValue)
+                {
+                    db.Execute("DELETE FROM PlantillaTitular WHERE Id = @id", new { id = actualTitular }, transaccion);
+                    db.Execute("INSERT INTO PlantillaSuplente (IdPlantilla, IdJugador) VALUES (@id, @jugador)", new { id, jugador = futbolistaId }, transaccion);
+                }
+                transaccion.Commit();
+                return RespuestaPlantilla(id);
+            }
+            catch (MySqlException ex) when (ex.Number == 1062 || ex.Number == 1644)
+            {
+                transaccion.Rollback();
+                return Conflict(ex.Message);
+            }
+        }
+
+        private IActionResult RespuestaPlantilla(int id)
+        {
+            var plantilla = _service.ObtenerPorId(id);
+            if (plantilla == null)
+                return NotFound();
+
+            return Ok(new
+            {
+                plantilla.Id,
+                plantilla.IdUsuario,
+                titulares = _titulares.ObtenerTitularesPlantilla(id).Select(j => new JugadorDTO(j)),
+                suplentes = _suplentes.ObtenerSuplentesPlantilla(id).Select(j => new JugadorDTO(j))
+            });
         }
 
         [HttpGet("fecha/{fecha}")]

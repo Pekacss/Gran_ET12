@@ -1,31 +1,35 @@
-using System;
+﻿using System;
 using Models;
 using Services;
 using Microsoft.AspNetCore.Mvc;
 using dto;
 using MySqlConnector;
+using Dapper;
+using Repositories;
 
 namespace Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/futbolistas")]
     public class JugadorController : ControllerBase
     {
         private readonly ServiceJugador _service;
         private readonly ServiceEquipo _equipos;
+        private readonly DBConnection _conexion;
 
-        public JugadorController(ServiceJugador serviceJugador, ServiceEquipo equipos)
+        public JugadorController(ServiceJugador serviceJugador, ServiceEquipo equipos, DBConnection conexion)
         {
             _service = serviceJugador;
             _equipos = equipos;
+            _conexion = conexion;
         }
 
         [HttpPost]
-        public IActionResult Agregar(JugadorDTO jugadorDTO)
+        public IActionResult Agregar(CrearFutbolistaDTO solicitud)
         {
             try
             {
-                var nuevoJugador = _service.Agregar(jugadorDTO.AModelo());
+                var nuevoJugador = _service.Agregar(solicitud.AModelo());
                 return CreatedAtAction(nameof(ObtenerPorId), new { id = nuevoJugador.Id }, new JugadorDTO(nuevoJugador));
             }
             catch (MySqlException ex) when (ex.Number == 1062)
@@ -47,23 +51,6 @@ namespace Controllers
         [HttpGet]
         public IActionResult Obtener()
         {
-            try
-            {
-                var jugadores = _service.ObtenerTodos();
-                return Ok(jugadores.Select(j => new JugadorDTO(j)).ToList());
-            }
-
-            catch (Exception ex)
-            {
-                if (ex is ArgumentException || ex is InvalidOperationException)
-                    return BadRequest(ex.Message);
-                return StatusCode(500, ex.Message);
-            }
-        }
-
-        [HttpGet("/api/futbolistas")]
-        public IActionResult ObtenerFutbolistas()
-        {
             var jugadores = _service.ObtenerTodos();
             var equipos = _equipos.ObtenerTodos().ToDictionary(e => e.Id, e => e.Nombre);
 
@@ -78,12 +65,16 @@ namespace Controllers
             }));
         }
 
-        [HttpGet("{id}")]
-        public IActionResult ObtenerPorId(ushort id)
+        [HttpGet("{id:int}")]
+        public IActionResult ObtenerPorId(int id)
         {
             try
             {
-                var jugador = _service.ObtenerPorId(id);
+                if (id <= 0 || id > ushort.MaxValue)
+                {
+                    return NotFound();
+                }
+                var jugador = _service.ObtenerPorId((ushort)id);
                 if (jugador == null)
                 {
                     return NotFound();
@@ -95,6 +86,32 @@ namespace Controllers
                 if (ex is ArgumentException || ex is InvalidOperationException)
                     return BadRequest(ex.Message);
                 return StatusCode(500, ex.Message);
+            }
+        }
+
+        [HttpPut("{id:int}")]
+        public IActionResult Actualizar(int id, ActualizarFutbolistaDTO solicitud)
+        {
+            if (id <= 0 || id > ushort.MaxValue || _service.ObtenerPorId((ushort)id) == null)
+                return NotFound("El futbolista no existe.");
+            if (!solicitud.EsValido())
+                return BadRequest("El equipo y la cotización deben ser válidos.");
+
+            try
+            {
+                using var db = _conexion.CrearConexion();
+                db.Execute("UPDATE Jugador SET IdEquipo = @equipo, Cotizacion = @cotizacion WHERE Id = @id",
+                    new { equipo = solicitud.IdEquipo, cotizacion = solicitud.Cotizacion, id });
+
+                var jugador = _service.ObtenerPorId((ushort)id);
+                if (jugador == null)
+                    return NotFound();
+                var equipo = _service.ObtenerEquipoPorJugador((ushort)id);
+                return Ok(new { jugador.Id, jugador.Nombre, jugador.Apellido, jugador.IdEquipo, equipo = equipo?.Nombre, jugador.Cotizacion });
+            }
+            catch (MySqlException ex) when (ex.Number == 1452)
+            {
+                return NotFound("El equipo no existe.");
             }
         }
 

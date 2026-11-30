@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Models;
 using Services;
 using Microsoft.AspNetCore.Mvc;
@@ -8,7 +8,7 @@ using MySqlConnector;
 namespace Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/usuarios")]
     public class UsuarioController : ControllerBase
     {
         private readonly ServiceUsuario _service;
@@ -19,15 +19,19 @@ namespace Controllers
         }
 
         [HttpPost]
-        public IActionResult Agregar(UsuarioPostDTO usuarioDTO)
+        public IActionResult Agregar(CrearUsuarioDTO solicitud)
         {
-            Usuario nuevoUsuario;
+            if (!solicitud.EmailValido())
+                return BadRequest("El email no es válido.");
+            var contraseña = solicitud.ObtenerContraseña();
+            if (contraseña == null)
+                return BadRequest("Debe proporcionar una contraseña.");
+
             try
             {
-                nuevoUsuario = _service.Agregar(usuarioDTO.AModelo());
+                var nuevoUsuario = _service.Agregar(solicitud.AModelo(contraseña));
                 return CreatedAtAction(nameof(ObtenerPorId), new { id = nuevoUsuario.Id }, new UsuarioGetDTO(nuevoUsuario));
             }
-
             catch (MySqlException ex) when (ex.Number == 1062)
             {
                 return Conflict("Ya existe un usuario con ese email.");
@@ -81,12 +85,16 @@ namespace Controllers
             }
         }
 
-        [HttpGet("{id}")]
-        public IActionResult ObtenerPorId(ushort id)
+        [HttpGet("{id:int}")]
+        public IActionResult ObtenerPorId(int id)
         {
             try
             {
-                Usuario? usuario = _service.ObtenerPorId(id);
+                if (id <= 0 || id > ushort.MaxValue)
+                {
+                    return NotFound();
+                }
+                Usuario? usuario = _service.ObtenerPorId((ushort)id);
                 if (usuario == null)
                 {
                     return NotFound();

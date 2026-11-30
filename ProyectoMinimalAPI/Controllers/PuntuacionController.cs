@@ -1,28 +1,38 @@
 using System;
 using Models;
 using Services;
+using dto;
 using Microsoft.AspNetCore.Mvc;
 using MySqlConnector;
 
 namespace Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/puntuaciones")]
     public class PuntuacionController : ControllerBase
     {
         private readonly ServicePuntuacion _service;
+        private readonly ServiceJugador _jugadores;
 
-        public PuntuacionController(ServicePuntuacion servicePuntuacion)
+        public PuntuacionController(ServicePuntuacion servicePuntuacion, ServiceJugador jugadores)
         {
             _service = servicePuntuacion;
+            _jugadores = jugadores;
         }
 
-        [HttpPost]
-        public IActionResult Agregar(Puntuacion puntuacion)
+        [HttpPost("/api/futbolistas/{id:int}/puntuaciones")]
+        public IActionResult Agregar(int id, CrearPuntuacionDTO solicitud)
         {
+            if (id <= 0 || id > ushort.MaxValue || _jugadores.ObtenerPorId((ushort)id) == null)
+                return NotFound();
+            if (!solicitud.TryObtenerFecha(out byte fecha))
+                return BadRequest("La fecha debe ser una jornada de 1 a 49.");
+            if (!solicitud.PuntajeConsistente())
+                return BadRequest("Puntaje y puntos no coinciden.");
+
             try
             {
-                var nuevaPuntuacion = _service.Agregar(puntuacion);
+                var nuevaPuntuacion = _service.Agregar(solicitud.AModelo((ushort)id, fecha));
                 return CreatedAtAction(nameof(ObtenerPorFechaJugador),
                     new { fecha = nuevaPuntuacion.Fecha, id = nuevaPuntuacion.IdJugador }, nuevaPuntuacion);
             }
@@ -94,12 +104,14 @@ namespace Controllers
             }
         }
 
-        [HttpGet("fecha/{fecha}/jugador/{id}")]
-        public IActionResult ObtenerPorFechaJugador(byte fecha, ushort id)
+        [HttpGet("/api/futbolistas/{id:int}/puntuaciones/{fecha:int}")]
+        public IActionResult ObtenerPorFechaJugador(int fecha, int id)
         {
             try
             {
-                var puntuacion = _service.ObtenerPorFechaJugador(fecha, id);
+                if (id <= 0 || id > ushort.MaxValue || fecha <= 0 || fecha >= 50)
+                    return NotFound();
+                var puntuacion = _service.ObtenerPorFechaJugador((byte)fecha, (ushort)id);
                 if (puntuacion == null)
                     return NotFound();
                 
