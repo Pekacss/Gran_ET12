@@ -1,6 +1,6 @@
 # Actividad 2: Contrato de la API
 
-Este contrato describe las operaciones indicadas en la consigna. Los nombres de los datos siguen los modelos del proyecto (`Jugador`, `Usuario`, `Plantilla` y `Puntuacion`). Las respuestas son ejemplos. Las rutas del contrato conviven con las rutas originales `api/[controller]`.
+Este contrato describe las operaciones indicadas en la consigna. Los nombres de los datos siguen los modelos del proyecto (`Jugador`, `Usuario`, `Plantilla` y `Puntuacion`). Las respuestas son ejemplos. Cada controlador (`Jugador`, `Usuario`, `Plantilla` y `Puntuacion`) atiende directamente las rutas del contrato.
 
 En escrituras: `400` indica datos inválidos; `404`, un recurso inexistente; y `409`, un duplicado cuando corresponda. Las cuentas MySQL `admin` y `usuario` no son roles HTTP. Las fechas de puntuación son jornadas enteras entre 1 y 49; no se aceptan fechas de calendario. El comentario de puntuación es opcional, con un máximo de 500 caracteres.
 
