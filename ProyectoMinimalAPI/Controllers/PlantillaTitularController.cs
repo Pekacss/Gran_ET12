@@ -3,6 +3,7 @@ using Models;
 using Services;
 using Microsoft.AspNetCore.Mvc;
 using dto;
+using MySqlConnector;
 namespace Controllers
 {
     [ApiController]
@@ -22,7 +23,15 @@ namespace Controllers
             try
             {
                 var nuevaPlantillaTitular = _service.Agregar(plantillaTitularDTO.AModelo());
-                return CreatedAtAction(nameof(ObtenerPorId), new { id = nuevaPlantillaTitular.IdPlantilla }, new PlantillaTitularDTO(nuevaPlantillaTitular));
+                return CreatedAtAction(nameof(ObtenerPorId), new { id = nuevaPlantillaTitular.Id }, new PlantillaTitularDTO(nuevaPlantillaTitular));
+            }
+            catch (MySqlException ex) when (ex.Number == 1062 || ex.Number == 1644)
+            {
+                return Conflict(ex.Number == 1062 ? "El jugador ya pertenece a la plantilla." : ex.Message);
+            }
+            catch (MySqlException ex) when (ex.Number == 1452)
+            {
+                return NotFound("La plantilla o el jugador no existe.");
             }
             catch (Exception ex)
             {

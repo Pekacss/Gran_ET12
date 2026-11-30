@@ -3,6 +3,7 @@ using Models;
 using Services;
 using Microsoft.AspNetCore.Mvc;
 using dto;
+using MySqlConnector;
 
 namespace Controllers
 {
@@ -23,7 +24,15 @@ namespace Controllers
             try
             {
                 var nuevaPlantillaSuplente = _service.Agregar(plantillaSuplenteDTO.AModelo());
-                return CreatedAtAction(nameof(ObtenerPorId), new { id = nuevaPlantillaSuplente.IdPlantilla }, new PlantillaSuplenteDTO(nuevaPlantillaSuplente));
+                return CreatedAtAction(nameof(ObtenerPorId), new { id = nuevaPlantillaSuplente.Id }, new PlantillaSuplenteDTO(nuevaPlantillaSuplente));
+            }
+            catch (MySqlException ex) when (ex.Number == 1062 || ex.Number == 1644)
+            {
+                return Conflict(ex.Number == 1062 ? "El jugador ya pertenece a la plantilla." : ex.Message);
+            }
+            catch (MySqlException ex) when (ex.Number == 1452)
+            {
+                return NotFound("La plantilla o el jugador no existe.");
             }
             catch (Exception ex)
             {

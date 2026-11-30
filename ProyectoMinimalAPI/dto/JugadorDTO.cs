@@ -4,6 +4,7 @@ namespace dto
 {
     public class JugadorDTO
     {
+        public ushort Id { get; set; }
         public string Nombre { get; set; } = string.Empty;
 
         public string Apellido { get; set; } = string.Empty;
@@ -31,6 +32,7 @@ namespace dto
 
         public JugadorDTO(Jugador jugador)
         {
+            Id = jugador.Id;
             Nombre = jugador.Nombre;
             Apellido = jugador.Apellido;
             Apodo = jugador.Apodo;

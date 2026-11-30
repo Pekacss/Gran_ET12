@@ -3,6 +3,7 @@ using Models;
 using Services;
 using Microsoft.AspNetCore.Mvc;
 using dto;
+using MySqlConnector;
 
 namespace Controllers
 {
@@ -11,10 +12,12 @@ namespace Controllers
     public class JugadorController : ControllerBase
     {
         private readonly ServiceJugador _service;
+        private readonly ServiceEquipo _equipos;
 
-        public JugadorController(ServiceJugador serviceJugador)
+        public JugadorController(ServiceJugador serviceJugador, ServiceEquipo equipos)
         {
             _service = serviceJugador;
+            _equipos = equipos;
         }
 
         [HttpPost]
@@ -24,6 +27,14 @@ namespace Controllers
             {
                 var nuevoJugador = _service.Agregar(jugadorDTO.AModelo());
                 return CreatedAtAction(nameof(ObtenerPorId), new { id = nuevoJugador.Id }, new JugadorDTO(nuevoJugador));
+            }
+            catch (MySqlException ex) when (ex.Number == 1062)
+            {
+                return Conflict("Ya existe un jugador con el mismo nombre, apellido y fecha de nacimiento.");
+            }
+            catch (MySqlException ex) when (ex.Number == 1452)
+            {
+                return NotFound("El equipo o la posición no existe.");
             }
             catch (Exception ex)
             {
@@ -41,12 +52,30 @@ namespace Controllers
                 var jugadores = _service.ObtenerTodos();
                 return Ok(jugadores.Select(j => new JugadorDTO(j)).ToList());
             }
+
             catch (Exception ex)
             {
                 if (ex is ArgumentException || ex is InvalidOperationException)
                     return BadRequest(ex.Message);
                 return StatusCode(500, ex.Message);
             }
+        }
+
+        [HttpGet("/api/futbolistas")]
+        public IActionResult ObtenerFutbolistas()
+        {
+            var jugadores = _service.ObtenerTodos();
+            var equipos = _equipos.ObtenerTodos().ToDictionary(e => e.Id, e => e.Nombre);
+
+            return Ok(jugadores.Select(j => new
+            {
+                j.Id,
+                j.Nombre,
+                j.Apellido,
+                j.IdEquipo,
+                Equipo = equipos.GetValueOrDefault(j.IdEquipo),
+                j.Cotizacion
+            }));
         }
 
         [HttpGet("{id}")]

@@ -37,6 +37,7 @@ namespace Controllers
         }
 
         [HttpGet]
+        [HttpGet("/api/equipos")]
         public IActionResult Obtener()
         {
             try

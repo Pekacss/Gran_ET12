@@ -4,6 +4,7 @@ namespace dto
 {
     public class PlantillaDTO
     {
+        public int Id { get; set; }
         public ushort IdUsuario { get; set; }
         public byte Fecha { get; set; }
         public string? Nombre { get; set; }
@@ -17,6 +18,7 @@ namespace dto
 
         public PlantillaDTO(Plantilla plantilla)
         {
+            Id = plantilla.Id;
             IdUsuario = plantilla.IdUsuario;
             Fecha = plantilla.Fecha;
             Nombre = plantilla.Nombre;

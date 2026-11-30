@@ -3,6 +3,7 @@ using Models;
 using Services;
 using Microsoft.AspNetCore.Mvc;
 using dto;
+using MySqlConnector;
 
 namespace Controllers
 {
@@ -24,7 +25,12 @@ namespace Controllers
             try
             {
                 nuevoUsuario = _service.Agregar(usuarioDTO.AModelo());
-                return CreatedAtAction(nameof(ObtenerPorId), new { id = nuevoUsuario.Id }, new UsuarioPostDTO(nuevoUsuario));
+                return CreatedAtAction(nameof(ObtenerPorId), new { id = nuevoUsuario.Id }, new UsuarioGetDTO(nuevoUsuario));
+            }
+
+            catch (MySqlException ex) when (ex.Number == 1062)
+            {
+                return Conflict("Ya existe un usuario con ese email.");
             }
             catch (Exception ex)
             {

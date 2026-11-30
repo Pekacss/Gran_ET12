@@ -2,6 +2,7 @@ using System;
 using Models;
 using Services;
 using Microsoft.AspNetCore.Mvc;
+using MySqlConnector;
 
 namespace Controllers
 {
@@ -22,7 +23,16 @@ namespace Controllers
             try
             {
                 var nuevaPuntuacion = _service.Agregar(puntuacion);
-                return Ok(nuevaPuntuacion);
+                return CreatedAtAction(nameof(ObtenerPorFechaJugador),
+                    new { fecha = nuevaPuntuacion.Fecha, id = nuevaPuntuacion.IdJugador }, nuevaPuntuacion);
+            }
+            catch (MySqlException ex) when (ex.Number == 1062)
+            {
+                return Conflict("Ya existe una puntuación para ese jugador y fecha.");
+            }
+            catch (MySqlException ex) when (ex.Number == 1452)
+            {
+                return NotFound("El jugador no existe.");
             }
             catch (Exception ex)
             {
