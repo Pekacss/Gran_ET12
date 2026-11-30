@@ -85,13 +85,14 @@ Desde PowerShell, en la raíz del repositorio, ejecutar los scripts en este orde
 
 ```powershell
 $mysql = "C:\xampp\mysql\bin\mysql.exe"
-Get-Content -Raw "scripts/00 DDL.sql" | & $mysql -u root -p
-Get-Content -Raw "scripts/01 SP.sql" | & $mysql -u root -p
-Get-Content -Raw "scripts/02 Triggers.sql" | & $mysql -u root -p
-Get-Content -Raw "scripts/03 Inserts.sql" | & $mysql -u root -p
+$OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+Get-Content -Raw -Encoding UTF8 "scripts/00 DDL.sql" | & $mysql --default-character-set=utf8mb4 -u root -p
+Get-Content -Raw -Encoding UTF8 "scripts/01 SP.sql" | & $mysql --default-character-set=utf8mb4 -u root -p
+Get-Content -Raw -Encoding UTF8 "scripts/02 Triggers.sql" | & $mysql --default-character-set=utf8mb4 -u root -p
+Get-Content -Raw -Encoding UTF8 "scripts/03 Inserts.sql" | & $mysql --default-character-set=utf8mb4 -u root -p
 Copy-Item "scripts/04 Usuarios.sql" "$env:TEMP/04 Usuarios.local.sql"
 # Reemplazar las claves de ejemplo del archivo temporal antes de ejecutarlo.
-Get-Content -Raw "$env:TEMP/04 Usuarios.local.sql" | & $mysql -u root -p
+Get-Content -Raw -Encoding UTF8 "$env:TEMP/04 Usuarios.local.sql" | & $mysql --default-character-set=utf8mb4 -u root -p
 ```
 
 `00 DDL.sql` crea el esquema; `01 SP.sql`, los procedimientos; `02 Triggers.sql`, las reglas de persistencia; `03 Inserts.sql`, datos ficticios; y `04 Usuarios.sql`, usuarios de aplicación más las cuentas MySQL `admin` y `usuario`. Esta última cuenta solo tiene `SELECT`; reemplazar las dos claves del archivo temporal antes de ejecutarlo.
@@ -114,6 +115,29 @@ En desarrollo, Scalar queda disponible en `http://localhost:5179/scalar/v1` y el
 Abrir el repositorio en VS Code e instalar la extensión recomendada **REST Client** (`humao.rest-client`). Con la API y MySQL iniciados, abrir [Gran_ET12.http](ProyectoMinimalAPI/Gran_ET12.http) y pulsar **Send Request** sobre la solicitud. El ejemplo usa el perfil `http` y el puerto `5179`; ajustar la dirección si se inicia la API en otro puerto.
 
 Las solicitudes escritas según el [contrato propuesto](doc/Indagacion/contrato-api.md) pueden diferir de las rutas y los DTO implementados. Consultar OpenAPI o los controladores antes de ejecutarlas. Las solicitudes POST modifican la base de datos.
+
+El archivo [Llamadas.http](scripts/Llamadas.http) usa el puerto indicado en `@baseUrl`. El perfil `http` inicia la API en el puerto 5179. Si se usa el puerto 8080, iniciar la API así:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+dotnet run --project ProyectoMinimalAPI/Gran_ET12.csproj --no-launch-profile --urls http://localhost:8080
+```
+
+Varias solicitudes de ese archivo no incluyen apellido, fecha de nacimiento o jornada, o utilizan una fecha de calendario en lugar de la jornada numérica del modelo. Esas solicitudes reciben `400` hasta que se aporten datos compatibles; no se inventan valores. Los identificadores deben existir en la base y los casos de duplicados requieren ejecutar primero las altas correspondientes. El comentario de puntuación es opcional y admite hasta 500 caracteres. Las plantillas comparten el presupuesto máximo de 100.000.000. Los jugadores con el mismo nombre, apellido y fecha de nacimiento se consideran duplicados según la intercalación de MySQL.
+
+#### Actualizar una base existente
+
+Antes de actualizar, respaldar la base y comprobar que no haya jugadores duplicados por nombre, apellido y fecha de nacimiento; resolverlos si existen. En una base creada antes de estos cambios, agregar la restricción y el comentario una sola vez, y volver a cargar los procedimientos y triggers:
+
+```powershell
+$mysql = "C:\xampp\mysql\bin\mysql.exe"
+$OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+& $mysql --default-character-set=utf8mb4 -u root -p -e "USE bd_GranET12; ALTER TABLE Jugador ADD CONSTRAINT UQ_Jugador_Identidad UNIQUE (Nombre, Apellido, FechaNacimiento); ALTER TABLE Puntuacion ADD COLUMN Comentario VARCHAR(500) NULL;"
+Get-Content -Raw -Encoding UTF8 "scripts/01 SP.sql" | & $mysql --default-character-set=utf8mb4 -u root -p
+Get-Content -Raw -Encoding UTF8 "scripts/02 Triggers.sql" | & $mysql --default-character-set=utf8mb4 -u root -p
+```
+
+Estos comandos también son necesarios después de restaurar un backup anterior. En una base nueva, `00 DDL.sql` ya incorpora ambos cambios. Recargar los scripts reemplaza los procedimientos y triggers existentes.
 
 ### Ejecutar pruebas
 
