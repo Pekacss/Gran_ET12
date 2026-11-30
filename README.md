@@ -109,6 +109,12 @@ dotnet run --project ProyectoMinimalAPI/Gran_ET12.csproj --launch-profile http
 
 En desarrollo, Scalar queda disponible en `http://localhost:5179/scalar/v1` y el documento OpenAPI en `http://localhost:5179/openapi/v1.json`. El proyecto configura OpenAPI y Scalar; no Swagger UI.
 
+### Probar la API con REST Client
+
+Abrir el repositorio en VS Code e instalar la extensión recomendada **REST Client** (`humao.rest-client`). Con la API y MySQL iniciados, abrir [Gran_ET12.http](ProyectoMinimalAPI/Gran_ET12.http) y pulsar **Send Request** sobre la solicitud. El ejemplo usa el perfil `http` y el puerto `5179`; ajustar la dirección si se inicia la API en otro puerto.
+
+Las solicitudes escritas según el [contrato propuesto](doc/Indagacion/contrato-api.md) pueden diferir de las rutas y los DTO implementados. Consultar OpenAPI o los controladores antes de ejecutarlas. Las solicitudes POST modifican la base de datos.
+
 ### Ejecutar pruebas
 
 ```powershell
