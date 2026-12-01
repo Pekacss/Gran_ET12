@@ -1,6 +1,6 @@
 # ==============================================================================
 # REST Client (.http) - API de Fútbol Fantasy
-# Base URL por defecto: http://localhost:8080
+# Base URL por defecto: http://localhost:5179
 # Tip: Podés cambiar @baseUrl o definir entornos en settings.json de VS Code
 # ==============================================================================
 
@@ -11,7 +11,7 @@
 @futbolistaId = 1
 @usuarioId = 1
 @plantillaId = 1
-@fecha = 4
+@fecha = 1
 
 
 # ------------------------------------------------------------------------------
@@ -52,22 +52,11 @@ Content-Type: {{contentType}}
 
 {
   "nombre": "",
+  "apellido": "",
+  "fechaNacimiento": "2000-01-31",
   "posicion": "INVALIDA",
   "cotizacion": -100,
   "equipoId": null
-}
-
-### [Caso de error - 409 Conflict] Futbolista duplicado / conflicto de negocio
-POST {{baseUrl}}/api/futbolistas
-Content-Type: {{contentType}}
-
-{
-  "nombre": "Julián",
-  "apellido": "Álvarez",
-  "fechaNacimiento": "2000-01-31",
-  "posicion": "DEL",
-  "cotizacion": 12500000,
-  "equipoId": 1
 }
 
 
@@ -92,7 +81,9 @@ Content-Type: {{contentType}}
 
 {
   "nombre": "",
+  "apellido": "",
   "email": "correo-no-valido",
+  "fechaNacimiento": "1995-06-15",
   "password": "123"
 }
 
@@ -117,9 +108,8 @@ POST {{baseUrl}}/api/futbolistas/{{futbolistaId}}/puntuaciones
 Content-Type: {{contentType}}
 
 {
-  "fecha": "{{fecha}}",
-  "puntos": 8.5,
-  "comentario": "1 gol y asistencia"
+  "fecha": {{fecha}},
+  "puntos": 8.5
 }
 
 ### [Caso de error - 400 Bad Request] Puntuación inválida
@@ -127,7 +117,7 @@ POST {{baseUrl}}/api/futbolistas/{{futbolistaId}}/puntuaciones
 Content-Type: {{contentType}}
 
 {
-  "fecha": "fecha-invalida",
+  "fecha": 0,
   "puntos": -50
 }
 
@@ -136,7 +126,7 @@ POST {{baseUrl}}/api/futbolistas/999999/puntuaciones
 Content-Type: {{contentType}}
 
 {
-  "fecha": "{{fecha}}",
+  "fecha": {{fecha}},
   "puntos": 7.0
 }
 
@@ -145,7 +135,7 @@ POST {{baseUrl}}/api/futbolistas/{{futbolistaId}}/puntuaciones
 Content-Type: {{contentType}}
 
 {
-  "fecha": "{{fecha}}",
+  "fecha": {{fecha}},
   "puntos": 8.5
 }
 
@@ -160,6 +150,40 @@ Accept: {{contentType}}
 ### [Caso de error - 404 Not Found] Usuario inexistente
 GET {{baseUrl}}/api/usuarios/999999/plantillas
 Accept: {{contentType}}
+
+
+# ------------------------------------------------------------------------------
+# 7. POST /api/usuarios/{id}/plantillas -> 201, plantilla creada; 400 o 404
+# ------------------------------------------------------------------------------
+### Crear plantilla para un usuario (esperado: 201 Created)
+POST {{baseUrl}}/api/usuarios/{{usuarioId}}/plantillas
+Content-Type: {{contentType}}
+
+{
+  "fecha": {{fecha}},
+  "nombre": "Equipo Titular Fecha 10",
+  "presupuestoMaximo": 100000000
+}
+
+### [Caso de error - 400 Bad Request] Datos de plantilla inválidos
+POST {{baseUrl}}/api/usuarios/{{usuarioId}}/plantillas
+Content-Type: {{contentType}}
+
+{
+  "fecha": 0,
+  "nombre": "",
+  "presupuestoMaximo": -1
+}
+
+### [Caso de error - 404 Not Found] Usuario inexistente al crear plantilla
+POST {{baseUrl}}/api/usuarios/999999/plantillas
+Content-Type: {{contentType}}
+
+{
+  "fecha": {{fecha}},
+  "nombre": "Equipo Fantasma",
+  "presupuestoMaximo": 100000000
+}
 
 
 # ------------------------------------------------------------------------------
