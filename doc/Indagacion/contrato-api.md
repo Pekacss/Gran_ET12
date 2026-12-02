@@ -4,6 +4,8 @@ Este contrato describe las operaciones indicadas en la consigna. Los nombres de 
 
 En escrituras: `400` indica datos inválidos; `404`, un recurso inexistente; y `409`, un duplicado cuando corresponda. Las cuentas MySQL `admin` y `usuario` no son roles HTTP. Las fechas de puntuación son jornadas enteras entre 1 y 49; no se aceptan fechas de calendario. El comentario de puntuación es opcional, con un máximo de 500 caracteres.
 
+Las respuestas de error contienen un mensaje de texto. Si una jornada no tiene puntuaciones registradas, `GET /api/puntuaciones/fecha/{fecha}` y `GET /api/plantillas/{id}/puntaje/{fecha}` responden `400`. Si hay puntuaciones en la jornada pero ningún titular tiene una, el puntaje de la plantilla es `0`.
+
 ## 1. GET /api/equipos
 
 Sin entrada. Devuelve `200 OK`:
@@ -96,7 +98,7 @@ Error: `404` usuario inexistente.
 
 ## 8. POST /api/usuarios/{id}/plantillas
 
-Entrada: fecha y nombre de la plantilla.
+Entrada: fecha y nombre de la plantilla. El presupuesto máximo es común a todas las plantillas y no se solicita.
 
 ```json
 { "fecha": 8, "nombre": "Fecha 8" }

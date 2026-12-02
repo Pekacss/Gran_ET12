@@ -73,10 +73,12 @@ namespace Controllers
         {
             try
             {
-                var puntuacion = _service.ObtenerPorFecha(fecha);
-                if (puntuacion == null)
-                    return NotFound();
-                return Ok(puntuacion);
+                if (fecha == 0 || fecha >= 50)
+                    return BadRequest("La fecha debe ser una jornada de 1 a 49.");
+                var puntuaciones = _service.ObtenerPorFecha(fecha);
+                if (puntuaciones.Count == 0)
+                    return BadRequest("No hay puntuaciones registradas para esa fecha.");
+                return Ok(puntuaciones);
             }
             catch (Exception ex)
             {

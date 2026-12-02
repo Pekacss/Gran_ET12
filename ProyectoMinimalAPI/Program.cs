@@ -2,10 +2,22 @@ using Interfaces;
 using Repositories;
 using Services;
 using Scalar.AspNetCore;
+using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
+{
+    options.SuppressMapClientErrors = true;
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var errores = context.ModelState.Values.SelectMany(value => value.Errors)
+            .Select(error => string.IsNullOrWhiteSpace(error.ErrorMessage)
+                ? "Los datos enviados no son válidos."
+                : error.ErrorMessage);
+        return new BadRequestObjectResult(string.Join(" ", errores));
+    };
+});
 builder.Services.AddOpenApi();
 
 builder.Services.AddSingleton<DBConnection>(serviceProvider =>
@@ -36,6 +48,30 @@ builder.Services.AddScoped<ServicePlantillaTitular>();
 builder.Services.AddScoped<ServicePlantillaSuplente>();
 
 var app = builder.Build();
+
+app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
+{
+    context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+    context.Response.ContentType = "text/plain; charset=utf-8";
+    await context.Response.WriteAsync("Ocurrió un error interno.");
+}));
+app.UseStatusCodePages(async context =>
+{
+    var response = context.HttpContext.Response;
+    response.ContentType = "text/plain; charset=utf-8";
+    var mensaje = response.StatusCode switch
+    {
+        400 => "La solicitud no es válida.",
+        401 => "No autorizado.",
+        403 => "Acceso denegado.",
+        404 => "No se encontró el recurso solicitado.",
+        405 => "El método no está permitido.",
+        409 => "La solicitud entra en conflicto con un recurso existente.",
+        415 => "El tipo de contenido no es compatible.",
+        _ => $"La solicitud falló con el código {response.StatusCode}."
+    };
+    await response.WriteAsync(mensaje);
+});
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

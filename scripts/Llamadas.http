@@ -161,8 +161,7 @@ Content-Type: {{contentType}}
 
 {
   "fecha": {{fecha}},
-  "nombre": "Equipo Titular Fecha 10",
-  "presupuestoMaximo": 100000000
+  "nombre": "Equipo Titular Fecha 10"
 }
 
 ### [Caso de error - 400 Bad Request] Datos de plantilla inválidos
@@ -171,8 +170,7 @@ Content-Type: {{contentType}}
 
 {
   "fecha": 0,
-  "nombre": "",
-  "presupuestoMaximo": -1
+  "nombre": ""
 }
 
 ### [Caso de error - 404 Not Found] Usuario inexistente al crear plantilla
@@ -181,8 +179,7 @@ Content-Type: {{contentType}}
 
 {
   "fecha": {{fecha}},
-  "nombre": "Equipo Fantasma",
-  "presupuestoMaximo": 100000000
+  "nombre": "Equipo Fantasma"
 }
 
 
@@ -247,6 +244,10 @@ Accept: {{contentType}}
 
 ### [Caso de error - 400 Bad Request] Formato de fecha inválido
 GET {{baseUrl}}/api/plantillas/{{plantillaId}}/puntaje/fecha-invalida
+Accept: {{contentType}}
+
+### [Caso de error - 400 Bad Request] Usar una jornada sin puntuaciones registradas
+GET {{baseUrl}}/api/plantillas/{{plantillaId}}/puntaje/49
 Accept: {{contentType}}
 
 ### [Caso de error - 404 Not Found] Plantilla inexistente

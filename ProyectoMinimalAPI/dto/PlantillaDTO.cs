@@ -26,11 +26,9 @@ namespace dto
     }
 
     // Ver CrearFutbolistaDTO para la explicación de "record".
-    public sealed record CrearPlantillaDTO(byte? Fecha, string? Nombre, decimal? PresupuestoMaximo)
+    public sealed record CrearPlantillaDTO(byte? Fecha, string? Nombre)
     {
-        // El presupuesto máximo es común a todas las plantillas: si se envía, debe ser el predeterminado.
-        public bool EsValida() => Fecha is not null &&
-            (PresupuestoMaximo is null || PresupuestoMaximo == Plantilla.PresupuestoMaximoPredeterminado);
+        public bool EsValida() => Fecha is > 0 and < 50;
 
         public Plantilla AModelo(ushort idUsuario) =>
             new Plantilla { IdUsuario = idUsuario, Fecha = Fecha!.Value, Nombre = Nombre };

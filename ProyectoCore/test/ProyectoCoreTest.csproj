@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\src\ProyectoCore.csproj" />
+    <ProjectReference Include="..\..\ProyectoMinimalAPI\Gran_ET12.csproj" />
   </ItemGroup>
 
 </Project>

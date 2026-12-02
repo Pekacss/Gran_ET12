@@ -42,7 +42,7 @@ namespace Controllers
             if (id <= 0 || id > ushort.MaxValue || _usuarios.ObtenerPorId((ushort)id) == null)
                 return NotFound();
             if (!solicitud.EsValida())
-                return BadRequest("Debe indicar una jornada válida; el presupuesto máximo es común a todas las plantillas.");
+                return BadRequest("La fecha debe ser una jornada de 1 a 49.");
 
             try
             {
@@ -141,9 +141,12 @@ namespace Controllers
             if (!byte.TryParse(fecha, NumberStyles.None, CultureInfo.InvariantCulture, out byte jornada) || jornada == 0 || jornada >= 50)
                 return BadRequest("La fecha debe ser una jornada de 1 a 49.");
 
-            plantilla.Titulares.AddRange(_titulares.ObtenerTitularesPlantilla(id));
+            var puntuaciones = _puntuaciones.ObtenerPorFecha(jornada);
+            if (puntuaciones.Count == 0)
+                return BadRequest("No hay puntuaciones registradas para esa fecha.");
 
-            return Ok(new { fecha = jornada, puntaje = plantilla.PuntajeFecha(jornada, _puntuaciones.ObtenerPorFecha(jornada)) });
+            plantilla.Titulares.AddRange(_titulares.ObtenerTitularesPlantilla(id));
+            return Ok(new { fecha = jornada, puntaje = plantilla.PuntajeFecha(jornada, puntuaciones) });
         }
 
         // El jugador se agrega como titular o suplente según la condición enviada, por eso este
